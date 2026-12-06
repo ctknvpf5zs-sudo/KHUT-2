@@ -120,6 +120,9 @@ input[type=date]{min-height:46px}
 .item .s{font-size:12.5px;color:var(--mut);margin-top:2px}
 .item .m{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:13px}
 .item .m b{color:var(--bidv-d)}
+.aprow{margin-top:8px;font-size:13px;color:var(--mut);font-weight:600}
+.ap{display:inline-block;border-radius:8px;padding:3px 9px;font-weight:800;font-size:12.5px;margin-left:4px}
+.ap-ok{background:#e3f6ea;color:var(--green)}.ap-no{background:#fdeaea;color:var(--red)}.ap-wait{background:#fff3d6;color:#8a5a00}
 .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;margin-left:4px;vertical-align:middle}
 .tag.app{background:var(--bidv-l);color:var(--bidv)}
 .tag.ph{background:#fff3d6;color:#8a5a00}
@@ -277,7 +280,7 @@ a.lnk{color:var(--bidv);font-weight:700}
 
 <div id="toast"></div>
 <div class="modal" id="mConfirm"><div class="sheet" style="max-width:440px">
-  <h3>Xác nhận</h3><p id="cfMsg"></p>
+  <h3 id="cfTitle">Xác nhận</h3><p id="cfMsg"></p>
   <div style="display:flex;gap:10px;margin-top:14px"><button class="btn-sub" id="cfNo" style="flex:1;padding:14px">Huỷ</button><button class="btn-main" id="cfYes" style="background:var(--red)">XOÁ</button></div>
 </div></div>
 
@@ -294,11 +297,11 @@ a.lnk{color:var(--bidv);font-weight:700}
   <h4>Sửa / xoá món đã nhập</h4>
   <ul>
     <li>Ở mục <b>2. Các món phòng bạn đã đăng ký</b>, bấm <b>✏ Sửa</b> → dữ liệu nạp lại vào form → chỉnh → bấm <b>LƯU CHỈNH SỬA</b>.</li>
-    <li>Bấm <b>🗑 Xoá</b> để xoá món. Chỉ xoá được món <span class="tag app">nhập bằng app</span>; món nhập tay vẫn sửa được nhưng muốn xoá phải xoá trên sheet.</li>
+    <li>Bấm <b>🗑 Xoá</b> để xoá món, app hỏi xác nhận <b>2 lần</b> trước khi xoá. Chỉ xoá được món <span class="tag app">nhập bằng app</span>; món nhập tay vẫn sửa được nhưng muốn xoá phải xoá trên sheet.</li>
     <li>Khi sheet đã khoá thì không sửa/xoá được nữa.</li>
   </ul>
   <h4>Phê duyệt</h4>
-  <ul><li>Khi xuất hiện sheet <code>THỰC TẾ dd.mm.yyyy</code>, mục <b>✅ PHÊ DUYỆT</b> hiện ở đầu trang, liệt kê các món được tick ở cột K.</li></ul>
+  <ul><li>Mỗi món của phòng có trạng thái <b>⏳ Chờ phê duyệt</b> → <b>✅ Đã phê duyệt</b> / <b>✖ Chưa được duyệt</b>, tự cập nhật mỗi phút.</li><li>Khi xuất hiện sheet <code>THỰC TẾ dd.mm.yyyy</code>, mục <b>✅ PHÊ DUYỆT</b> hiện ở đầu trang, liệt kê các món được tick ở cột K.</li></ul>
   <h4>Mẹo dùng trên điện thoại</h4>
   <ul><li>Mở link app → menu trình duyệt → <b>Thêm vào màn hình chính</b> để dùng như một ứng dụng.</li></ul>
   <h4>Cài đặt (dành cho người quản trị – làm 1 lần)</h4>
@@ -559,7 +562,7 @@ function renderAll(){
   $('btnSave').disabled = !canWrite || S.busy;
   S.canWrite = canWrite;
 
-  renderApprovals(); renderRows();
+  renderApprovals(); renderRows(); notifyApproved();
 }
 
 function renderApprovals(){
@@ -574,19 +577,39 @@ function renderApprovals(){
   }).join('') : '<div class="empty">' + (S.apf === 'all' ? 'Chưa có món nào được tick phê duyệt.' : 'Phòng của bạn chưa có món được phê duyệt.') + '</div>';
 }
 
+function cifKey(s){ return String(s == null ? '' : s).replace(/[^0-9a-z]/gi,'').replace(/^0+/,'').toLowerCase(); }
+function apStatus(r){
+  var ap = S.data && S.data.approval;
+  if (!ap) return 'wait';
+  var c = cifKey(r.data.cif), n = phKey(r.data.ten);
+  var hit = ap.items.some(function(x){ return cifKey(x.cif) === c && (!n || !phKey(x.ten) || phKey(x.ten) === n); }) ||
+            ap.items.some(function(x){ return c && cifKey(x.cif) === c; });
+  return hit ? 'ok' : 'no';
+}
+var AP_LABEL = { ok:'<span class="ap ap-ok">✅ Đã phê duyệt</span>', no:'<span class="ap ap-no">✖ Chưa được duyệt</span>', wait:'<span class="ap ap-wait">⏳ Chờ phê duyệt</span>' };
+function notifyApproved(){
+  if (!S.data || !S.data.approval) return;
+  var key = 'khut2_apseen_' + S.ymd, seen = JSON.parse(lsGet(key, '[]'));
+  var mine = S.data.rows.filter(function(r){ return isMine(r.data.phong) && apStatus(r) === 'ok'; });
+  var fresh = mine.filter(function(r){ return seen.indexOf(cifKey(r.data.cif) + '|' + phKey(r.data.ten)) < 0; });
+  if (fresh.length && S.apInit) toast('🎉 Có ' + fresh.length + ' món của phòng vừa được phê duyệt: ' + fresh.map(function(r){ return r.data.ten; }).join(', '), 'ok');
+  lsSet(key, JSON.stringify(mine.map(function(r){ return cifKey(r.data.cif) + '|' + phKey(r.data.ten); })));
+  S.apInit = true;
+}
 function renderRows(){
   var d = S.data; $('listName').textContent = d && d.sheet ? '· ' + d.sheet.name : '';
   if (!d || !d.sheet){ $('rowList').innerHTML = '<div class="empty">Chưa có sheet cho ngày này.</div>'; $('rowSum').innerHTML = ''; return; }
   var myIds = JSON.parse(lsGet('khut2_mine_' + S.ymd, '[]'));
   var rows = d.rows.filter(function(r){ return S.lf === 'all' || (S.lf === 'mine' ? isMine(r.data.phong) : myIds.indexOf(r.id) >= 0); });
-  $('rowSum').innerHTML = '<div>Số món<b>' + rows.length + '</b></div><div>Tổng đăng ký giải ngân<b>' + (money(sumOf(rows.map(function(r){ return r.data; }),'soTienGN')) || 0) + '</b></div><div>Tổng dự kiến thu nợ<b>' + (money(sumOf(rows.map(function(r){ return r.data; }),'thuNo')) || 0) + '</b></div>';
+  var nOk = rows.filter(function(r){ return apStatus(r) === 'ok'; }).length;
+  $('rowSum').innerHTML = '<div>Số món<b>' + rows.length + '</b></div><div>Đã phê duyệt<b>' + (d.approval ? nOk + ' / ' + rows.length : 'Chưa có KQ') + '</b></div><div>Tổng đăng ký giải ngân<b>' + (money(sumOf(rows.map(function(r){ return r.data; }),'soTienGN')) || 0) + '</b></div><div>Tổng dự kiến thu nợ<b>' + (money(sumOf(rows.map(function(r){ return r.data; }),'thuNo')) || 0) + '</b></div>';
   $('rowList').innerHTML = rows.length ? rows.map(function(r){
     var s = r.show || r.data, idx = d.rows.indexOf(r);
-    var ed = S.editing && S.editing.row === r.row;
-    return '<div class="item' + (r.app ? ' mine' : '') + '"' + (ed ? ' style="background:#fffaf0"' : '') + '><div class="main"><div class="t">' + esc(s.ten) + '<span class="tag ph">' + esc(s.phong) + '</span>' + (r.app ? '<span class="tag app">nhập bằng app' + (r.by ? ' · ' + esc(r.by) : '') + '</span>' : '') + '</div>' +
+    var ed = S.editing && S.editing.row === r.row, st = apStatus(r);
+    return '<div class="item' + (st === 'ok' ? ' ok' : (r.app ? ' mine' : '')) + '"' + (ed ? ' style="background:#fffaf0"' : '') + '><div class="main"><div class="t">' + esc(s.ten) + '<span class="tag ph">' + esc(s.phong) + '</span>' + (r.app ? '<span class="tag app">nhập bằng app' + (r.by ? ' · ' + esc(r.by) : '') + '</span>' : '') + '</div>' +
       '<div class="s">Dòng ' + r.row + ' · CIF ' + esc(s.cif) + (s.loaiTien ? ' · ' + esc(s.loaiTien) : '') + (s.kyHan ? ' · ' + esc(s.kyHan) : '') + (s.mucDich ? ' · ' + esc(s.mucDich) : '') + '</div>' +
       '<div class="m">' + (s.soTienGN !== '' && s.soTienGN != null ? '<span>GN: <b>' + esc(typeof s.soTienGN === 'number' ? money(s.soTienGN) : s.soTienGN) + '</b></span>' : '') +
-      (s.thuNo !== '' && s.thuNo != null ? '<span>Thu nợ: <b>' + esc(typeof s.thuNo === 'number' ? money(s.thuNo) : s.thuNo) + '</b></span>' : '') + '</div></div>' +
+      (s.thuNo !== '' && s.thuNo != null ? '<span>Thu nợ: <b>' + esc(typeof s.thuNo === 'number' ? money(s.thuNo) : s.thuNo) + '</b></span>' : '') + '</div><div class="aprow">Phê duyệt: ' + AP_LABEL[st] + '</div></div>' +
       '<div class="acts"><button class="ib" data-ed="' + idx + '"' + (S.canWrite ? '' : ' disabled') + '>✏ Sửa</button><button class="ib del" data-del="' + idx + '"' + (S.canWrite && r.app ? '' : ' disabled title="Chỉ xoá được món nhập bằng app"') + '>🗑 Xoá</button></div></div>';
   }).join('') : '<div class="empty">' + (S.lf === 'mine' ? 'Phòng của bạn chưa có món nào trên sheet này.' : 'Chưa có món nào.') + '</div>';
 }
@@ -619,9 +642,19 @@ function doDelete(r){
   });
 }
 function askConfirm(msg, yes){
-  $('cfMsg').textContent = msg; $('mConfirm').classList.add('open');
-  $('cfNo').onclick = function(){ $('mConfirm').classList.remove('open'); };
-  $('cfYes').onclick = function(){ $('mConfirm').classList.remove('open'); yes(); };
+  var step = 1, m = $('mConfirm');
+  $('cfTitle').textContent = 'Xác nhận xoá (1/2)'; $('cfMsg').textContent = msg; $('cfYes').textContent = 'XOÁ';
+  m.classList.add('open');
+  $('cfNo').onclick = function(){ m.classList.remove('open'); };
+  $('cfYes').onclick = function(){
+    if (step === 1){
+      step = 2; $('cfTitle').textContent = '⚠ Xác nhận lần 2 (2/2)';
+      $('cfMsg').textContent = 'Anh/Chị có CHẮC CHẮN muốn xoá món này khỏi Google Sheet không? Thao tác này không thể hoàn tác.';
+      $('cfYes').textContent = 'CHẮC CHẮN XOÁ';
+      return;
+    }
+    m.classList.remove('open'); yes();
+  };
 }
 
 /* ---------- Lưu ---------- */
@@ -647,7 +680,7 @@ $('btnSave').onclick = function(){
 
 /* ---------- Ngày ---------- */
 $('ymd').addEventListener('change', function(){
-  S.ymd = this.value; S.sheetName = ''; this.parentNode.classList.toggle('has', !!S.ymd); S.data = null; this.classList.toggle('need', !S.ymd);
+  S.ymd = this.value; S.sheetName = ''; S.apInit = false; this.parentNode.classList.toggle('has', !!S.ymd); S.data = null; this.classList.toggle('need', !S.ymd);
   if (S.editing) endEdit();
   if (!S.ymd){ $('formCard').classList.add('off'); $('btnSave').disabled = true; return; }
   lsSet('khut2_lastymd', S.ymd); setLabels(); load();
