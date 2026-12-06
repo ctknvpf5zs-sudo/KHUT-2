@@ -120,6 +120,7 @@ input[type=date]{min-height:46px}
 .item .s{font-size:12.5px;color:var(--mut);margin-top:2px}
 .item .m{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:13px}
 .item .m b{color:var(--bidv-d)}
+.apbig{border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5}.apbig.wait{background:#fff3d6;color:#8a5a00}.apbig.ok{background:#e3f6ea;color:var(--green)}.apbig.no{background:#fdeaea;color:var(--red)}
 .aprow{margin-top:8px;font-size:13px;color:var(--mut);font-weight:600}
 .ap{display:inline-block;border-radius:8px;padding:3px 9px;font-weight:800;font-size:12.5px;margin-left:4px}
 .ap-ok{background:#e3f6ea;color:var(--green)}.ap-no{background:#fdeaea;color:var(--red)}.ap-wait{background:#fff3d6;color:#8a5a00}
@@ -220,15 +221,13 @@ a.lnk{color:var(--bidv);font-weight:700}
   <!-- PHÊ DUYỆT -->
   <section class="card approve" id="approveBox" hidden>
     <h2><span>✅ PHÊ DUYỆT</span><small id="apName"></small></h2>
-    <div class="toolbar"><button class="chip on" data-apf="mine">Phòng của tôi</button><button class="chip" data-apf="all">Tất cả phòng</button></div>
-    <div class="sum" id="apSum"></div>
-    <div class="list" id="apList"></div>
+    <div id="apInfo"></div>
   </section>
 
   <!-- Danh sách đã đăng ký -->
   <section class="card" id="listCard">
     <h2><span class="n">2</span> Các món phòng bạn đã đăng ký <small id="listName" style="font-weight:600;color:var(--mut)"></small></h2>
-    <div class="toolbar"><button class="chip on" data-lf="mine">Phòng của tôi</button><button class="chip" data-lf="app">Tôi nhập bằng app</button><button class="chip" data-lf="all">Tất cả</button></div>
+    <div class="toolbar"><button class="chip on" data-lf="mine">Phòng của tôi</button><button class="chip" data-lf="all">Tất cả</button></div>
     <div class="sum" id="rowSum"></div>
     <div class="list" id="rowList"><div class="empty">Chọn ngày giải ngân để xem danh sách.</div></div>
   </section>
@@ -301,7 +300,7 @@ a.lnk{color:var(--bidv);font-weight:700}
     <li>Khi sheet đã khoá thì không sửa/xoá được nữa.</li>
   </ul>
   <h4>Phê duyệt</h4>
-  <ul><li>Mỗi món của phòng có trạng thái <b>⏳ Chờ phê duyệt</b> → <b>✅ Đã phê duyệt</b> / <b>✖ Chưa được duyệt</b>, tự cập nhật mỗi phút.</li><li>Khi xuất hiện sheet <code>THỰC TẾ dd.mm.yyyy</code>, mục <b>✅ PHÊ DUYỆT</b> hiện ở đầu trang, liệt kê các món được tick ở cột K.</li></ul>
+  <ul><li>Mỗi món của phòng có trạng thái <b>⏳ Chờ phê duyệt</b> → <b>✅ Đã phê duyệt</b> / <b>✖ Chưa được duyệt</b>, tự cập nhật mỗi phút.</li><li>Khi xuất hiện sheet <code>dd.mm.yyyy THỰC TẾ</code>, app đọc cột K của sheet này và cập nhật trạng thái vào từng món. Ô <b>✅ PHÊ DUYỆT</b> cho biết phòng có bao nhiêu món đã được duyệt.</li></ul>
   <h4>Mẹo dùng trên điện thoại</h4>
   <ul><li>Mở link app → menu trình duyệt → <b>Thêm vào màn hình chính</b> để dùng như một ứng dụng.</li></ul>
   <h4>Cài đặt (dành cho người quản trị – làm 1 lần)</h4>
@@ -455,7 +454,7 @@ document.querySelectorAll('.money').forEach(function(inp){
   });
 });
 ['f_ten','f_cif','f_phong'].forEach(function(id){ $(id).addEventListener('input', function(){ this.classList.remove('bad'); }); });
-$('f_phong').addEventListener('change', function(){ if (this.value) lsSet('khut2_phong', this.value); renderAll(); });
+$('f_phong').addEventListener('change', function(){ if (this.value) lsSet('khut2_phong', this.value); S.apInit = false; renderAll(); });
 
 function readForm(){
   var n = $('f_kyHanN').value.trim();
@@ -566,15 +565,19 @@ function renderAll(){
 }
 
 function renderApprovals(){
-  var ap = S.data && S.data.approval, box = $('approveBox');
-  if (!ap){ box.hidden = true; return; }
-  box.hidden = false; $('apName').textContent = 'Sheet: ' + ap.name;
-  var items = ap.items.filter(function(x){ return S.apf === 'all' || isMine(x.phong); });
-  $('apSum').innerHTML = '<div>Số món được duyệt<b>' + items.length + '</b></div><div>Tổng giải ngân<b>' + (money(sumOf(items,'soTienGN')) || 0) + '</b></div><div>Tổng thu nợ<b>' + (money(sumOf(items,'thuNo')) || 0) + '</b></div>';
-  $('apList').innerHTML = items.length ? items.map(function(x){
-    return '<div class="item ok"><div class="main"><div class="t">✅ ' + esc(x.ten) + '<span class="tag ph">' + esc(x.phong) + '</span></div><div class="s">CIF ' + esc(x.cif) + (x.mucDich ? ' · ' + esc(x.mucDich) : '') + '</div><div class="m">' +
-      (x.soTienGN ? '<span>Giải ngân: <b>' + esc(x.soTienGN) + '</b></span>' : '') + (x.thuNo ? '<span>Thu nợ: <b>' + esc(x.thuNo) + '</b></span>' : '') + '</div></div></div>';
-  }).join('') : '<div class="empty">' + (S.apf === 'all' ? 'Chưa có món nào được tick phê duyệt.' : 'Phòng của bạn chưa có món được phê duyệt.') + '</div>';
+  var d = S.data, box = $('approveBox');
+  if (!d || !d.sheet){ box.hidden = true; return; }
+  box.hidden = false;
+  var mine = d.rows.filter(function(r){ return isMine(r.data.phong); });
+  if (!d.approval){
+    $('apName').textContent = '';
+    $('apInfo').innerHTML = '<div class="apbig wait">⏳ Chưa có sheet <b>"' + esc(ymdToName(S.ymd)) + ' THỰC TẾ"</b>.<br>Khi sheet này có, trạng thái phê duyệt (cột K) sẽ tự cập nhật vào từng món ở mục bên dưới.</div>';
+    return;
+  }
+  var ok = mine.filter(function(r){ return apStatus(r) === 'ok'; }).length;
+  $('apName').textContent = 'Theo sheet: ' + d.approval.name;
+  $('apInfo').innerHTML = '<div class="apbig ' + (ok ? 'ok' : 'no') + '">Phòng của bạn: <b>' + ok + ' / ' + mine.length + '</b> món đã được phê duyệt' +
+    (mine.length - ok ? ' · <b>' + (mine.length - ok) + '</b> món chưa được duyệt' : '') + '.<br><span style="font-weight:600">Xem trạng thái từng món ở mục bên dưới. Tự cập nhật mỗi phút.</span></div>';
 }
 
 function cifKey(s){ return String(s == null ? '' : s).replace(/[^0-9a-z]/gi,'').replace(/^0+/,'').toLowerCase(); }
@@ -688,7 +691,6 @@ $('ymd').addEventListener('change', function(){
 $('selSheet').addEventListener('change', function(){ S.sheetName = this.value; load(); });
 $('btnReload').onclick = function(){ if (!S.ymd){ toast('Hãy chọn ngày giải ngân trước.', 'err'); return; } load(); };
 document.querySelectorAll('[data-lf]').forEach(function(b){ b.onclick = function(){ S.lf = b.dataset.lf; document.querySelectorAll('[data-lf]').forEach(function(x){ x.classList.toggle('on', x === b); }); renderRows(); }; });
-document.querySelectorAll('[data-apf]').forEach(function(b){ b.onclick = function(){ S.apf = b.dataset.apf; document.querySelectorAll('[data-apf]').forEach(function(x){ x.classList.toggle('on', x === b); }); renderApprovals(); }; });
 setInterval(function(){ if (S.ymd && !S.busy && document.visibilityState === 'visible') load(true); }, 60000);
 
 /* ---------- Modal ---------- */
