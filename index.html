@@ -198,12 +198,13 @@ a.lnk{color:var(--bidv);font-weight:700}
 <main>
   <!-- Bước 1: ngày giải ngân -->
   <section class="card" id="stepDate">
-    <h2><span class="n">1</span> Chọn ngày giải ngân (bắt buộc)</h2>
+    <h2><span class="n">1</span> Chọn ngày giải ngân &amp; phòng</h2>
     <div class="daterow">
       <div class="f">
         <label class="l" for="ymd">Ngày giải ngân <span class="req">*</span></label>
         <div class="dwrap"><input type="date" id="ymd" class="big-date need"><span class="dph" id="dph">📅 Chạm để chọn ngày</span></div>
       </div>
+      <div class="f"><label class="l" for="f_phong">Phòng của bạn <span class="req">*</span></label><select id="f_phong" style="min-height:46px"></select></div>
       <button class="ib" id="btnReload" style="height:46px">⟳ Tải lại</button>
     </div>
     <div class="status" id="status"><span class="badge b-warn">⚠ Hãy chọn ngày giải ngân để bắt đầu</span></div>
@@ -221,15 +222,22 @@ a.lnk{color:var(--bidv);font-weight:700}
     <div class="list" id="apList"></div>
   </section>
 
-  <!-- Bước 2: nhập liệu -->
+  <!-- Danh sách đã đăng ký -->
+  <section class="card" id="listCard">
+    <h2><span class="n">2</span> Các món phòng bạn đã đăng ký <small id="listName" style="font-weight:600;color:var(--mut)"></small></h2>
+    <div class="toolbar"><button class="chip on" data-lf="mine">Phòng của tôi</button><button class="chip" data-lf="app">Tôi nhập bằng app</button><button class="chip" data-lf="all">Tất cả</button></div>
+    <div class="sum" id="rowSum"></div>
+    <div class="list" id="rowList"><div class="empty">Chọn ngày giải ngân để xem danh sách.</div></div>
+  </section>
+
+  <!-- Bước 3: nhập liệu -->
   <section class="card lockveil off" id="formCard">
     <div class="veil"><div><span class="ico">📅</span><span id="veilMsg">Vui lòng chọn ngày giải ngân ở bước 1 trước khi nhập dữ liệu.</span></div></div>
-    <h2><span class="n">2</span> <span id="formTitle">Nhập món đăng ký</span></h2>
+    <h2><span class="n">3</span> <span id="formTitle">Nhập món đăng ký</span></h2>
     <div class="editbanner" id="editBanner"></div>
     <form id="frm" autocomplete="off" onsubmit="return false">
       <div class="sec">Khách hàng</div>
       <div class="grid">
-        <div><label class="l">Phòng <span class="req">*</span></label><select id="f_phong"></select></div>
         <div class="w2"><label class="l">Tên khách hàng <span class="req">*</span></label><input id="f_ten" placeholder="VD: Nguyễn Văn A"></div>
         <div><label class="l">Số CIF <span class="req">*</span></label><input id="f_cif" inputmode="numeric" placeholder="VD: 4830979"></div>
         <div><label class="l">Phân khúc</label><div class="seg" id="f_phanKhuc"></div></div>
@@ -260,13 +268,6 @@ a.lnk{color:var(--bidv);font-weight:700}
     </form>
   </section>
 
-  <!-- Danh sách đã đăng ký -->
-  <section class="card" id="listCard">
-    <h2><span class="n">3</span> Các món đã đăng ký trên sheet <small id="listName" style="font-weight:600;color:var(--mut)"></small></h2>
-    <div class="toolbar"><button class="chip on" data-lf="mine">Phòng của tôi</button><button class="chip" data-lf="app">Tôi nhập bằng app</button><button class="chip" data-lf="all">Tất cả</button></div>
-    <div class="sum" id="rowSum"></div>
-    <div class="list" id="rowList"><div class="empty">Chọn ngày giải ngân để xem danh sách.</div></div>
-  </section>
 </main>
 
 <div class="actionbar"><div class="in">
@@ -292,7 +293,7 @@ a.lnk{color:var(--bidv);font-weight:700}
   </ol>
   <h4>Sửa / xoá món đã nhập</h4>
   <ul>
-    <li>Ở mục <b>3. Các món đã đăng ký</b>, bấm <b>✏ Sửa</b> → dữ liệu nạp lại vào form → chỉnh → bấm <b>LƯU CHỈNH SỬA</b>.</li>
+    <li>Ở mục <b>2. Các món phòng bạn đã đăng ký</b>, bấm <b>✏ Sửa</b> → dữ liệu nạp lại vào form → chỉnh → bấm <b>LƯU CHỈNH SỬA</b>.</li>
     <li>Bấm <b>🗑 Xoá</b> để xoá món. Chỉ xoá được món <span class="tag app">nhập bằng app</span>; món nhập tay vẫn sửa được nhưng muốn xoá phải xoá trên sheet.</li>
     <li>Khi sheet đã khoá thì không sửa/xoá được nữa.</li>
   </ul>
