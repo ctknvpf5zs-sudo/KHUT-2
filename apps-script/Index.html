@@ -120,6 +120,10 @@ input[type=date]{min-height:46px}
 .item .s{font-size:12.5px;color:var(--mut);margin-top:2px}
 .item .m{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:13px}
 .item .m b{color:var(--bidv-d)}
+.apbig{border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5}.apbig.wait{background:#fff3d6;color:#8a5a00}.apbig.ok{background:#e3f6ea;color:var(--green)}.apbig.no{background:#fdeaea;color:var(--red)}
+.aprow{margin-top:8px;font-size:13px;color:var(--mut);font-weight:600}
+.ap{display:inline-block;border-radius:8px;padding:3px 9px;font-weight:800;font-size:12.5px;margin-left:4px}
+.ap-ok{background:#e3f6ea;color:var(--green)}.ap-no{background:#fdeaea;color:var(--red)}.ap-wait{background:#fff3d6;color:#8a5a00}
 .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;margin-left:4px;vertical-align:middle}
 .tag.app{background:var(--bidv-l);color:var(--bidv)}
 .tag.ph{background:#fff3d6;color:#8a5a00}
@@ -198,12 +202,13 @@ a.lnk{color:var(--bidv);font-weight:700}
 <main>
   <!-- Bước 1: ngày giải ngân -->
   <section class="card" id="stepDate">
-    <h2><span class="n">1</span> Chọn ngày giải ngân (bắt buộc)</h2>
+    <h2><span class="n">1</span> Chọn ngày giải ngân &amp; phòng</h2>
     <div class="daterow">
       <div class="f">
         <label class="l" for="ymd">Ngày giải ngân <span class="req">*</span></label>
         <div class="dwrap"><input type="date" id="ymd" class="big-date need"><span class="dph" id="dph">📅 Chạm để chọn ngày</span></div>
       </div>
+      <div class="f"><label class="l" for="f_phong">Phòng của bạn <span class="req">*</span></label><select id="f_phong" style="min-height:46px"></select></div>
       <button class="ib" id="btnReload" style="height:46px">⟳ Tải lại</button>
     </div>
     <div class="status" id="status"><span class="badge b-warn">⚠ Hãy chọn ngày giải ngân để bắt đầu</span></div>
@@ -213,23 +218,23 @@ a.lnk{color:var(--bidv);font-weight:700}
     </div>
   </section>
 
-  <!-- PHÊ DUYỆT -->
-  <section class="card approve" id="approveBox" hidden>
-    <h2><span>✅ PHÊ DUYỆT</span><small id="apName"></small></h2>
-    <div class="toolbar"><button class="chip on" data-apf="mine">Phòng của tôi</button><button class="chip" data-apf="all">Tất cả phòng</button></div>
-    <div class="sum" id="apSum"></div>
-    <div class="list" id="apList"></div>
+
+  <!-- Danh sách đã đăng ký -->
+  <section class="card" id="listCard">
+    <h2><span class="n">2</span> Các món phòng bạn đã đăng ký <small id="listName" style="font-weight:600;color:var(--mut)"></small></h2>
+    <div class="toolbar"><button class="chip on" data-lf="mine">Phòng của tôi</button><button class="chip" data-lf="all">Tất cả</button></div>
+    <div class="sum" id="rowSum"></div>
+    <div class="list" id="rowList"><div class="empty">Chọn ngày giải ngân để xem danh sách.</div></div>
   </section>
 
-  <!-- Bước 2: nhập liệu -->
+  <!-- Bước 3: nhập liệu -->
   <section class="card lockveil off" id="formCard">
     <div class="veil"><div><span class="ico">📅</span><span id="veilMsg">Vui lòng chọn ngày giải ngân ở bước 1 trước khi nhập dữ liệu.</span></div></div>
-    <h2><span class="n">2</span> <span id="formTitle">Nhập món đăng ký</span></h2>
+    <h2><span class="n">3</span> <span id="formTitle">Nhập món đăng ký</span></h2>
     <div class="editbanner" id="editBanner"></div>
     <form id="frm" autocomplete="off" onsubmit="return false">
       <div class="sec">Khách hàng</div>
       <div class="grid">
-        <div><label class="l">Phòng <span class="req">*</span></label><select id="f_phong"></select></div>
         <div class="w2"><label class="l">Tên khách hàng <span class="req">*</span></label><input id="f_ten" placeholder="VD: Nguyễn Văn A"></div>
         <div><label class="l">Số CIF <span class="req">*</span></label><input id="f_cif" inputmode="numeric" placeholder="VD: 4830979"></div>
         <div><label class="l">Phân khúc</label><div class="seg" id="f_phanKhuc"></div></div>
@@ -260,13 +265,6 @@ a.lnk{color:var(--bidv);font-weight:700}
     </form>
   </section>
 
-  <!-- Danh sách đã đăng ký -->
-  <section class="card" id="listCard">
-    <h2><span class="n">3</span> Các món đã đăng ký trên sheet <small id="listName" style="font-weight:600;color:var(--mut)"></small></h2>
-    <div class="toolbar"><button class="chip on" data-lf="mine">Phòng của tôi</button><button class="chip" data-lf="app">Tôi nhập bằng app</button><button class="chip" data-lf="all">Tất cả</button></div>
-    <div class="sum" id="rowSum"></div>
-    <div class="list" id="rowList"><div class="empty">Chọn ngày giải ngân để xem danh sách.</div></div>
-  </section>
 </main>
 
 <div class="actionbar"><div class="in">
@@ -276,7 +274,7 @@ a.lnk{color:var(--bidv);font-weight:700}
 
 <div id="toast"></div>
 <div class="modal" id="mConfirm"><div class="sheet" style="max-width:440px">
-  <h3>Xác nhận</h3><p id="cfMsg"></p>
+  <h3 id="cfTitle">Xác nhận</h3><p id="cfMsg"></p>
   <div style="display:flex;gap:10px;margin-top:14px"><button class="btn-sub" id="cfNo" style="flex:1;padding:14px">Huỷ</button><button class="btn-main" id="cfYes" style="background:var(--red)">XOÁ</button></div>
 </div></div>
 
@@ -292,12 +290,10 @@ a.lnk{color:var(--bidv);font-weight:700}
   </ol>
   <h4>Sửa / xoá món đã nhập</h4>
   <ul>
-    <li>Ở mục <b>3. Các món đã đăng ký</b>, bấm <b>✏ Sửa</b> → dữ liệu nạp lại vào form → chỉnh → bấm <b>LƯU CHỈNH SỬA</b>.</li>
-    <li>Bấm <b>🗑 Xoá</b> để xoá món. Chỉ xoá được món <span class="tag app">nhập bằng app</span>; món nhập tay vẫn sửa được nhưng muốn xoá phải xoá trên sheet.</li>
+    <li>Ở mục <b>2. Các món phòng bạn đã đăng ký</b>, bấm <b>✏ Sửa</b> → dữ liệu nạp lại vào form → chỉnh → bấm <b>LƯU CHỈNH SỬA</b>.</li>
+    <li>Bấm <b>🗑 Xoá</b> để xoá món, app hỏi xác nhận <b>2 lần</b> trước khi xoá. Chỉ xoá được món <span class="tag app">nhập bằng app</span>; món nhập tay vẫn sửa được nhưng muốn xoá phải xoá trên sheet.</li>
     <li>Khi sheet đã khoá thì không sửa/xoá được nữa.</li>
   </ul>
-  <h4>Phê duyệt</h4>
-  <ul><li>Khi xuất hiện sheet <code>THỰC TẾ dd.mm.yyyy</code>, mục <b>✅ PHÊ DUYỆT</b> hiện ở đầu trang, liệt kê các món được tick ở cột K.</li></ul>
   <h4>Mẹo dùng trên điện thoại</h4>
   <ul><li>Mở link app → menu trình duyệt → <b>Thêm vào màn hình chính</b> để dùng như một ứng dụng.</li></ul>
   <h4>Cài đặt (dành cho người quản trị – làm 1 lần)</h4>
@@ -331,7 +327,7 @@ a.lnk{color:var(--bidv);font-weight:700}
 <script>
 /* ================= CẤU HÌNH ================= */
 if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.documentElement.classList.add('ios');
-var API_URL = ''; // điền link …/exec nếu đặt file này ở GitHub Pages / web khác
+var API_URL = 'https://script.google.com/macros/s/AKfycbwd7mJZLvOMNR0hfL8xEaUcfM4cizUy0H-_aHIoBqClO4LF_6dYfCl9jHZTsYAla2s4kw/exec'; // điền link …/exec nếu đặt file này ở GitHub Pages / web khác
 var PHONG = ['KHDN 1','KHDN 2','KHDN 3','KHDN 4','KHDN 5','FDI','KHƯT 1','KHƯT 2','KHCN','PGD HT','PGD NH','PGD LTT','PGD NTT','PGD DL'];
 // Ngày nghỉ lễ (yyyy-mm-dd) – không tính là ngày làm việc. Bổ sung khi có lịch nghỉ chính thức.
 var HOLIDAYS = ['2026-01-01','2026-04-30','2026-05-01','2026-09-01','2026-09-02','2027-01-01','2027-04-30','2027-05-01','2027-09-02'];
@@ -383,9 +379,6 @@ function demoApi(action, p){
       var out = { now: vnNow().toLocaleString('vi-VN'), expectedName: name, candidates: exists ? [name] : [], rows: exists ? rows : [], options:{}, suggest:{}, message: msg,
         sheet: exists ? { name:name, headerRow:7, locked:locked, reason: locked ? 'Đang trong khung giờ khoá 9h00–9h30 (mô phỏng).' : '' } : null,
         approval: null };
-      if (exists && rows.length){
-        out.approval = { name: 'THỰC TẾ ' + name, items: rows.filter(function(r,i){ return i % 2 === 0; }).map(function(r){ return { phong:r.data.phong, ten:r.data.ten, cif:r.data.cif, soTienGN: money(r.data.soTienGN), thuNo: money(r.data.thuNo), mucDich:r.data.mucDich }; }) };
-      }
       res(out);
     }catch(e){ rej(e); }
   }, 350); });
@@ -558,19 +551,7 @@ function renderAll(){
   $('btnSave').disabled = !canWrite || S.busy;
   S.canWrite = canWrite;
 
-  renderApprovals(); renderRows();
-}
-
-function renderApprovals(){
-  var ap = S.data && S.data.approval, box = $('approveBox');
-  if (!ap){ box.hidden = true; return; }
-  box.hidden = false; $('apName').textContent = 'Sheet: ' + ap.name;
-  var items = ap.items.filter(function(x){ return S.apf === 'all' || isMine(x.phong); });
-  $('apSum').innerHTML = '<div>Số món được duyệt<b>' + items.length + '</b></div><div>Tổng giải ngân<b>' + (money(sumOf(items,'soTienGN')) || 0) + '</b></div><div>Tổng thu nợ<b>' + (money(sumOf(items,'thuNo')) || 0) + '</b></div>';
-  $('apList').innerHTML = items.length ? items.map(function(x){
-    return '<div class="item ok"><div class="main"><div class="t">✅ ' + esc(x.ten) + '<span class="tag ph">' + esc(x.phong) + '</span></div><div class="s">CIF ' + esc(x.cif) + (x.mucDich ? ' · ' + esc(x.mucDich) : '') + '</div><div class="m">' +
-      (x.soTienGN ? '<span>Giải ngân: <b>' + esc(x.soTienGN) + '</b></span>' : '') + (x.thuNo ? '<span>Thu nợ: <b>' + esc(x.thuNo) + '</b></span>' : '') + '</div></div></div>';
-  }).join('') : '<div class="empty">' + (S.apf === 'all' ? 'Chưa có món nào được tick phê duyệt.' : 'Phòng của bạn chưa có món được phê duyệt.') + '</div>';
+  renderRows();
 }
 
 function renderRows(){
@@ -618,9 +599,19 @@ function doDelete(r){
   });
 }
 function askConfirm(msg, yes){
-  $('cfMsg').textContent = msg; $('mConfirm').classList.add('open');
-  $('cfNo').onclick = function(){ $('mConfirm').classList.remove('open'); };
-  $('cfYes').onclick = function(){ $('mConfirm').classList.remove('open'); yes(); };
+  var step = 1, m = $('mConfirm');
+  $('cfTitle').textContent = 'Xác nhận xoá (1/2)'; $('cfMsg').textContent = msg; $('cfYes').textContent = 'XOÁ';
+  m.classList.add('open');
+  $('cfNo').onclick = function(){ m.classList.remove('open'); };
+  $('cfYes').onclick = function(){
+    if (step === 1){
+      step = 2; $('cfTitle').textContent = '⚠ Xác nhận lần 2 (2/2)';
+      $('cfMsg').textContent = 'Anh/Chị có CHẮC CHẮN muốn xoá món này khỏi Google Sheet không? Thao tác này không thể hoàn tác.';
+      $('cfYes').textContent = 'CHẮC CHẮN XOÁ';
+      return;
+    }
+    m.classList.remove('open'); yes();
+  };
 }
 
 /* ---------- Lưu ---------- */
@@ -654,7 +645,6 @@ $('ymd').addEventListener('change', function(){
 $('selSheet').addEventListener('change', function(){ S.sheetName = this.value; load(); });
 $('btnReload').onclick = function(){ if (!S.ymd){ toast('Hãy chọn ngày giải ngân trước.', 'err'); return; } load(); };
 document.querySelectorAll('[data-lf]').forEach(function(b){ b.onclick = function(){ S.lf = b.dataset.lf; document.querySelectorAll('[data-lf]').forEach(function(x){ x.classList.toggle('on', x === b); }); renderRows(); }; });
-document.querySelectorAll('[data-apf]').forEach(function(b){ b.onclick = function(){ S.apf = b.dataset.apf; document.querySelectorAll('[data-apf]').forEach(function(x){ x.classList.toggle('on', x === b); }); renderApprovals(); }; });
 setInterval(function(){ if (S.ymd && !S.busy && document.visibilityState === 'visible') load(true); }, 60000);
 
 /* ---------- Modal ---------- */
