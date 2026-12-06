@@ -43,8 +43,12 @@ function doGet(e) {
   if (e && e.parameter && e.parameter.action) {
     return json_(safeRun_(e.parameter.action, JSON.parse(e.parameter.payload || '{}')));
   }
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('KHƯT2 · Đăng ký giải ngân – thu nợ')
+  let out;
+  try { out = HtmlService.createHtmlOutputFromFile('Index'); }
+  catch (err) { // Không có file Index: chỉ dùng làm cổng kết nối cho app trên GitHub
+    out = HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width,initial-scale=1"><div style="font-family:sans-serif;padding:24px;text-align:center"><h2 style="color:#006b68">✅ Kết nối Google Sheet đã sẵn sàng</h2><p>Mở app tại <a href="https://ctknvpf5zs-sudo.github.io/KHUT-2/">ctknvpf5zs-sudo.github.io/KHUT-2</a></p></div>');
+  }
+  return out.setTitle('KHƯT2 · Đăng ký giải ngân – thu nợ')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
