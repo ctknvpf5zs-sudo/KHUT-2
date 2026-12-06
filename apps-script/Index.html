@@ -436,7 +436,7 @@ function curChange(){ var c = segVal('loaiTien') || 'VND'; document.querySelecto
 function buildPhong(list){
   var sel = $('f_phong'), cur = sel.value || lsGet('khut2_phong','');
   sel.innerHTML = '<option value="">— Chọn phòng —</option>' + list.map(function(p){ return '<option>' + esc(p) + '</option>'; }).join('');
-  if (cur && list.indexOf(cur) < 0){ var hit = list.find(function(p){ return p.replace(/\s/g,'').toLowerCase() === cur.replace(/\s/g,'').toLowerCase(); }); cur = hit || ''; }
+  if (cur && list.indexOf(cur) < 0){ var hit = list.find(function(p){ return phKey(p) === phKey(cur); }); cur = hit || ''; }
   sel.value = cur || (list.indexOf('KHƯT 2') >= 0 ? 'KHƯT 2' : '');
 }
 function setDatalist(id, arr){ $(id).innerHTML = (arr || []).map(function(v){ return '<option value="' + esc(v) + '">'; }).join(''); }
@@ -513,7 +513,8 @@ function handleErr(e){
 }
 
 /* ---------- Hiển thị ---------- */
-function isMine(ph){ var me = ($('f_phong').value || lsGet('khut2_phong','')).replace(/\s/g,'').toLowerCase(); return !!me && String(ph || '').replace(/\s/g,'').toLowerCase() === me; }
+function phKey(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').replace(/[^a-z0-9]/gi,'').toLowerCase(); }
+function isMine(ph){ var me = phKey($('f_phong').value || lsGet('khut2_phong','')); return !!me && phKey(ph) === me; }
 function sumOf(arr, k){ return arr.reduce(function(s, r){ var v = typeof r[k] === 'number' ? r[k] : parseMoney(r[k]); return s + (typeof v === 'number' ? v : 0); }, 0); }
 
 function renderAll(){
