@@ -1,4 +1,4 @@
-# KHƯT 2 · Đăng ký giải ngân – thu nợ T+1
+# KHƯT 2 · Đăng ký giải ngân – thu nợ
 
 App đăng ký giải ngân / thu nợ T+1, ghi trực tiếp vào Google Sheet đăng ký của chi nhánh.
 

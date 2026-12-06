@@ -44,7 +44,7 @@ function doGet(e) {
     return json_(safeRun_(e.parameter.action, JSON.parse(e.parameter.payload || '{}')));
   }
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('KHƯT2 · Đăng ký giải ngân – thu nợ T+1')
+    .setTitle('KHƯT2 · Đăng ký giải ngân – thu nợ')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
