@@ -30,6 +30,8 @@ header.top:after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px
 #greet.hide{transform:translateY(-100%);opacity:0}
 #greet .run{white-space:nowrap;font-weight:800;font-size:18px;letter-spacing:.5px;animation:marq 10s linear forwards;padding-left:100%}
 #greet .run i{font-style:normal;color:#ffe082}
+#greet .demo-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 12px;font-weight:800;font-size:16px;line-height:1.2;background:linear-gradient(90deg,#8a5a00,#d88a00,#8a5a00);opacity:0;transition:opacity .5s}
+#greet.demo .demo-msg{opacity:1}#greet.demo .run{visibility:hidden}
 @keyframes marq{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 #santa{position:fixed;bottom:8px;left:-170px;width:130px;z-index:61;pointer-events:none;animation:santaPath 10s ease-in-out forwards}
 @keyframes santaPath{0%{left:-170px}28%{left:calc(50% - 65px)}72%{left:calc(50% - 65px);transform:scaleX(1)}74%{transform:scaleX(-1);left:calc(50% - 65px)}100%{left:-190px;transform:scaleX(-1)}}
@@ -56,6 +58,7 @@ input:focus,select:focus{border-color:var(--bidv);box-shadow:0 0 0 3px rgba(0,10
 input.bad,select.bad{border-color:var(--red);background:#fff6f6}
 input[type=date]{min-height:46px}
 .big-date{font-size:18px;font-weight:700;border-color:var(--bidv)}
+.dwrap{position:relative}.dph{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:#8a5a00;font-weight:700;font-size:16px}.dwrap.has .dph{display:none}html:not(.ios) .dph{display:none}
 .need{border:2px dashed var(--gold);background:#fffaf0}
 .status{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
 .badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px}
@@ -147,7 +150,7 @@ a.lnk{color:var(--bidv);font-weight:700}
 <body>
 <canvas id="snow"></canvas>
 
-<div id="greet"><div class="run">🎄 PHÒNG KHƯT2 chúc Anh Chị một ngày làm việc hiệu quả! <i>❄ Merry Christmas ❄</i> 🎅</div></div>
+<div id="greet"><div class="demo-msg" id="demoMsg">🚧 Đây là bản Demo, ứng dụng đang trong quá trình phát triển</div><div class="run">🎄 PHÒNG KHƯT2 chúc Anh Chị một ngày làm việc hiệu quả! <i>❄ Merry Christmas ❄</i> 🎅</div></div>
 <div id="santa" aria-hidden="true">
   <div class="bubble">Ho ho ho! Xin chào! 👋</div>
   <svg viewBox="0 0 120 160" width="130" height="173">
@@ -186,7 +189,7 @@ a.lnk{color:var(--bidv);font-weight:700}
     <div class="daterow">
       <div class="f">
         <label class="l" for="ymd">Ngày giải ngân <span class="req">*</span></label>
-        <input type="date" id="ymd" class="big-date need">
+        <div class="dwrap"><input type="date" id="ymd" class="big-date need"><span class="dph" id="dph">📅 Chạm để chọn ngày</span></div>
       </div>
       <button class="ib" id="btnReload" style="height:46px">⟳ Tải lại</button>
     </div>
@@ -195,7 +198,6 @@ a.lnk{color:var(--bidv);font-weight:700}
       <label class="l" for="selSheet">Có nhiều sheet trùng ngày – chọn sheet để đăng ký</label>
       <select id="selSheet"></select>
     </div>
-    <div class="hint" id="dateHint">Sheet đăng ký được đặt tên theo ngày giải ngân, ví dụ ngày 07/12/2026 → sheet <code>07.12.2026</code>. Các sheet thường bị khoá trong khoảng <b>9h00 – 9h30</b> hằng ngày.</div>
   </section>
 
   <!-- PHÊ DUYỆT -->
@@ -217,7 +219,7 @@ a.lnk{color:var(--bidv);font-weight:700}
         <div><label class="l">Phòng <span class="req">*</span></label><select id="f_phong"></select></div>
         <div class="w2"><label class="l">Tên khách hàng <span class="req">*</span></label><input id="f_ten" placeholder="VD: Nguyễn Văn A"></div>
         <div><label class="l">Số CIF <span class="req">*</span></label><input id="f_cif" inputmode="numeric" placeholder="VD: 4830979"></div>
-        <div><label class="l">Phân khúc</label><input id="f_phanKhuc" list="dl_phanKhuc" placeholder="Chọn hoặc gõ"></div>
+        <div><label class="l">Phân khúc</label><div class="seg" id="f_phanKhuc"></div></div>
         <div><label class="l">Đối tượng ưu tiên</label><div class="seg" id="f_uuTien"></div></div>
       </div>
       <div class="sec">Khoản vay</div>
@@ -315,6 +317,7 @@ a.lnk{color:var(--bidv);font-weight:700}
 
 <script>
 /* ================= CẤU HÌNH ================= */
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.documentElement.classList.add('ios');
 var API_URL = ''; // điền link …/exec nếu đặt file này ở GitHub Pages / web khác
 var PHONG = ['KHDN 1','KHDN 2','KHDN 3','KHDN 4','KHDN 5','FDI','KHƯT 1','KHƯT 2','KHCN','PGD HT','PGD NH','PGD LTT','PGD NTT','PGD DL'];
 // Ngày nghỉ lễ (yyyy-mm-dd) – không tính là ngày làm việc. Bổ sung khi có lịch nghỉ chính thức.
@@ -406,7 +409,7 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(
 function toast(msg, type){ var t = $('toast'); t.textContent = msg; t.className = 'show ' + (type || ''); clearTimeout(t._h); t._h = setTimeout(function(){ t.className = ''; }, type === 'err' ? 5200 : 3200); }
 
 /* ---------- Form ---------- */
-var SEG = { loaiTien: ['VND','USD'], uuTien: ['1','2','3'] };
+var SEG = { loaiTien: ['VND','USD'], uuTien: ['1','2','3'], phanKhuc: ['KHCN','KHDN'] };
 function buildSeg(key, opts, labels){
   var box = $('f_' + key); box.innerHTML = '';
   opts.forEach(function(o, i){ var b = document.createElement('button'); b.type = 'button'; b.textContent = labels ? labels[i] : o; b.dataset.v = o;
@@ -440,7 +443,7 @@ $('f_phong').addEventListener('change', function(){ if (this.value) lsSet('khut2
 function readForm(){
   var n = $('f_kyHanN').value.trim();
   return {
-    phong: $('f_phong').value, ten: $('f_ten').value.trim(), cif: $('f_cif').value.trim(), phanKhuc: $('f_phanKhuc').value.trim(),
+    phong: $('f_phong').value, ten: $('f_ten').value.trim(), cif: $('f_cif').value.trim(), phanKhuc: segVal('phanKhuc'),
     loaiTien: segVal('loaiTien'), laiSuat: parseDec($('f_laiSuat').value), kyHan: n ? n + ' ' + $('f_kyHanU').value : '',
     uuTien: segVal('uuTien') ? (isNaN(segVal('uuTien')) ? segVal('uuTien') : Number(segVal('uuTien'))) : '',
     duNo1: parseMoney($('f_duNo1').value), duNo2: parseMoney($('f_duNo2').value), soTienGN: parseMoney($('f_soTienGN').value),
@@ -449,7 +452,7 @@ function readForm(){
   };
 }
 function fillForm(d){
-  $('f_phong').value = d.phong || ''; $('f_ten').value = d.ten || ''; $('f_cif').value = d.cif || ''; $('f_phanKhuc').value = d.phanKhuc || '';
+  $('f_phong').value = d.phong || ''; $('f_ten').value = d.ten || ''; $('f_cif').value = d.cif || ''; setSeg('phanKhuc', d.phanKhuc);
   setSeg('loaiTien', d.loaiTien || 'VND'); setSeg('uuTien', d.uuTien); $('f_laiSuat').value = decShow(d.laiSuat);
   var m = String(d.kyHan || '').match(/([\d.,]+)\s*(th|ng|t|d)?/i);
   $('f_kyHanN').value = m ? m[1] : ''; $('f_kyHanU').value = m && /^(ng|d)/i.test(m[2] || '') ? 'ngày' : 'tháng';
@@ -460,7 +463,7 @@ function fillForm(d){
 }
 function clearForm(keepPhong){
   var ph = $('f_phong').value;
-  $('frm').reset(); setSeg('loaiTien','VND'); setSeg('uuTien','');
+  $('frm').reset(); setSeg('loaiTien','VND'); setSeg('uuTien',''); setSeg('phanKhuc','');
   if (keepPhong) $('f_phong').value = ph;
   document.querySelectorAll('.words').forEach(function(w){ w.textContent = ''; });
   document.querySelectorAll('.bad').forEach(function(e){ e.classList.remove('bad'); });
@@ -531,9 +534,9 @@ function renderAll(){
   var o = d.options || {};
   buildPhong(o.phong && o.phong.length ? o.phong : PHONG);
   if (o.loaiTien && o.loaiTien.length){ var lt = segVal('loaiTien'); buildSeg('loaiTien', o.loaiTien); setSeg('loaiTien', o.loaiTien.indexOf(lt) >= 0 ? lt : o.loaiTien[0]); }
+  if (o.phanKhuc && o.phanKhuc.length){ var pk = segVal('phanKhuc'); buildSeg('phanKhuc', o.phanKhuc); setSeg('phanKhuc', pk); }
   if (o.uuTien && o.uuTien.length){ var ut = segVal('uuTien'); buildSeg('uuTien', o.uuTien); setSeg('uuTien', ut); }
   var sg = d.suggest || {};
-  setDatalist('dl_phanKhuc', (o.phanKhuc || []).concat(sg.phanKhuc || []));
   setDatalist('dl_mucDich', (o.mucDich || []).concat(sg.mucDich || []));
   setDatalist('dl_mucDichCT', (o.mucDichCT || []).concat(sg.mucDichCT || []));
 
@@ -629,7 +632,7 @@ $('btnSave').onclick = function(){
 
 /* ---------- Ngày ---------- */
 $('ymd').addEventListener('change', function(){
-  S.ymd = this.value; S.sheetName = ''; S.data = null; this.classList.toggle('need', !S.ymd);
+  S.ymd = this.value; S.sheetName = ''; this.parentNode.classList.toggle('has', !!S.ymd); S.data = null; this.classList.toggle('need', !S.ymd);
   if (S.editing) endEdit();
   if (!S.ymd){ $('formCard').classList.add('off'); $('btnSave').disabled = true; return; }
   lsSet('khut2_lastymd', S.ymd); setLabels(); load();
@@ -676,12 +679,14 @@ function setMode(){ $('modeTag').textContent = mode() === 'demo' ? 'DEMO' : '●
   var s = $('santa');
   setTimeout(function(){ s.classList.add('stop'); }, 2800);
   setTimeout(function(){ s.classList.remove('stop'); }, 7300);
-  setTimeout(function(){ $('greet').classList.add('hide'); s.style.display = 'none'; }, 10000);
+  setTimeout(function(){ s.style.display = 'none'; $('greet').classList.add('demo'); }, 10000);
+  setTimeout(function(){ $('greet').classList.add('hide'); }, 15000);
 })();
 
 /* ---------- Khởi động ---------- */
 buildSeg('loaiTien', SEG.loaiTien); setSeg('loaiTien', 'VND');
 buildSeg('uuTien', SEG.uuTien, ['Ưu tiên 1','Ưu tiên 2','Ưu tiên 3']);
+buildSeg('phanKhuc', SEG.phanKhuc);
 buildPhong(PHONG); setMode();
 $('ymd').min = fmtYMD(new Date(vnNow().getTime() - 30*864e5));
 </script>
