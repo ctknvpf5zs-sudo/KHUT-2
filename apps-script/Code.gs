@@ -33,6 +33,8 @@ const COLS = {
 // Cột trên sheet "THỰC TẾ dd.mm.yyyy" (phê duyệt)
 const APPROVE_COLS = { approve: 'K', phong: 'C', ten: 'D', cif: 'E', soTienGN: 'M', mucDich: 'P', thuNo: 'Q' };
 
+const TABLE_LAST_COL = 'AC';  // cột cuối của bảng đăng ký (bảng tổng hợp bên phải từ AD không bị đụng tới)
+const PCT_KEYS = ['laiSuat', 'nim', 'roa', 'lscv']; // nếu ô định dạng %, app tự chia 100 khi ghi
 const HEADER_KEYWORD = 'ten khach hang'; // dùng để tự dò dòng tiêu đề
 const HEADER_ROW_FALLBACK = 7;           // nếu không dò được
 const NOTE_TAG = 'APP-KHUT2';            // ghi chú đánh dấu món do app nhập (ở ô Tên KH)
@@ -41,7 +43,13 @@ const APP_PIN = '';                      // đặt mã PIN (vd '2468') nếu mu�
 /* ======================= ĐIỂM VÀO WEB APP ======================= */
 function doGet(e) {
   if (e && e.parameter && e.parameter.action) {
-    return json_(safeRun_(e.parameter.action, JSON.parse(e.parameter.payload || '{}')));
+    let pl = {};
+    try { pl = JSON.parse(e.parameter.payload || '{}'); } catch (err) {}
+    const res = safeRun_(e.parameter.action, pl);
+    const cb = String(e.parameter.callback || '');
+    if (/^[A-Za-z_$][\w$]{0,60}$/.test(cb))
+      return ContentService.createTextOutput(cb + '(' + JSON.stringify(res) + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
+    return json_(res);
   }
   let out;
   try { out = HtmlService.createHtmlOutputFromFile('Index'); }
@@ -171,14 +179,19 @@ function readRows_(sh, headerRow) {
   const rng = sh.getRange(headerRow + 1, 1, last - headerRow, maxC);
   const vals = rng.getValues(), disp = rng.getDisplayValues();
   const notes = sh.getRange(headerRow + 1, colIdx_(COLS.ten), last - headerRow, 1).getNotes();
+  const fmts = rng.getNumberFormats();
   const out = [];
   for (let i = 0; i < vals.length; i++) {
     const g = k => vals[i][colIdx_(COLS[k]) - 1];
     const ten = String(g('ten')).trim(), cif = String(g('cif')).trim();
-    if (!ten && !cif) continue;
+    if (!ten || (!cif && !String(g('phong')).trim())) continue;
     if (/^tong/.test(norm_(ten)) || /^tong/.test(norm_(g('phong')))) continue;
     const data = {}, show = {};
-    Object.keys(COLS).forEach(k => { data[k] = cellOut_(g(k)); show[k] = disp[i][colIdx_(COLS[k]) - 1]; });
+    Object.keys(COLS).forEach(k => {
+      let v = cellOut_(g(k));
+      if (PCT_KEYS.indexOf(k) >= 0 && typeof v === 'number' && String(fmts[i][colIdx_(COLS[k]) - 1]).indexOf('%') >= 0) v = Math.round(v * 1e6) / 1e4;
+      data[k] = v; show[k] = disp[i][colIdx_(COLS[k]) - 1];
+    });
     const note = String(notes[i][0] || '');
     const tagged = note.indexOf(NOTE_TAG + '|') === 0;
     out.push({ row: headerRow + 1 + i, id: tagged ? note.split('|')[1] : '', app: tagged, by: tagged ? (note.split('|')[3] || '') : '', data, show });
@@ -228,9 +241,6 @@ function load_(ymd, sheetName) {
     });
     res.suggest = sug;
   }
-  if (f.actual.length) {
-    res.approval = { name: f.actual[0], items: approvals_(ss, f.actual[0]) };
-  }
   return res;
 }
 
@@ -263,40 +273,55 @@ function cleanData_(d) {
 function writeRow_(sh, row, data, isUpdate) {
   const maxC = Math.max.apply(null, Object.keys(COLS).map(k => colIdx_(COLS[k])));
   const formulas = sh.getRange(row, 1, 1, maxC).getFormulas()[0];
+  const fmts = sh.getRange(row, 1, 1, maxC).getNumberFormats()[0];
+  const ref = row > 1 ? sh.getRange(row - 1, 1, 1, maxC).getNumberFormats()[0] : fmts;
   const skipped = [];
   Object.keys(data).forEach(k => {
     const c = colIdx_(COLS[k]);
     const v = data[k];
     if (formulas[c - 1]) { if (v !== '' && v != null) skipped.push(COLS[k]); return; }
     if (!isUpdate && (v === '' || v == null)) return;
-    sh.getRange(row, c).setValue(v == null ? '' : v);
+    let val = v == null ? '' : v;
+    if (PCT_KEYS.indexOf(k) >= 0 && typeof val === 'number' && (String(fmts[c - 1]) + String(ref[c - 1])).indexOf('%') >= 0) val = val / 100;
+    sh.getRange(row, c).setValue(val);
   });
   return skipped;
 }
 
-function findWriteRow_(sh, hr, phong) {
+function findWriteRow_(sh, hr, data) {
   const last = Math.max(sh.getLastRow(), hr);
   const n = last - hr;
   if (n <= 0) return hr + 1;
-  const cC = colIdx_(COLS.phong), cD = colIdx_(COLS.ten), cE = colIdx_(COLS.cif);
+  const cA = 1, cC = colIdx_(COLS.phong), cD = colIdx_(COLS.ten), cE = colIdx_(COLS.cif);
   const vals = sh.getRange(hr + 1, 1, n, Math.max(cC, cD, cE)).getValues();
-  const np = norm_(phong).replace(/\s/g, '');
+  const key = s => norm_(s).replace(/[^a-z0-9]/g, '');
+  const np = key(data.phong);
   const empty = r => !String(r[cC - 1]).trim() && !String(r[cD - 1]).trim() && !String(r[cE - 1]).trim();
   let lastSame = -1, firstEmpty = -1, totalRow = -1;
   for (let i = 0; i < n; i++) {
-    const r = vals[i], c = norm_(r[cC - 1]).replace(/\s/g, ''), d = String(r[cD - 1]).trim();
-    if (c === np && !d && !String(r[cE - 1]).trim()) return hr + 1 + i; // dòng trống đã kẻ sẵn cho phòng
+    const r = vals[i], c = key(r[cC - 1]), d = String(r[cD - 1]).trim();
+    if (c === np && !d && !String(r[cE - 1]).trim()) { data.phong = String(r[cC - 1]).trim(); return hr + 1 + i; } // dòng trống kẻ sẵn
     if (c === np && d) lastSame = i;
-    if (firstEmpty < 0 && empty(r)) firstEmpty = i;
-    if (totalRow < 0 && (/^tong/.test(norm_(r[cC - 1])) || /^tong/.test(norm_(r[cD - 1])))) totalRow = i;
+    if (firstEmpty < 0 && empty(r) && i > 0) firstEmpty = i;
+    if (/^tong cong|^tong chi nhanh/.test(norm_(r[cD - 1]))) totalRow = i;
   }
   if (lastSame >= 0) {
-    if (lastSame + 1 < n && empty(vals[lastSame + 1])) return hr + 2 + lastSame;
-    sh.insertRowAfter(hr + 1 + lastSame);
-    return hr + 2 + lastSame;
+    const r = hr + 1 + lastSame;
+    data.phong = String(vals[lastSame][cC - 1]).trim(); // giữ đúng cách viết tên phòng trên sheet
+    // Chèn dòng TRƯỚC món cuối của phòng rồi đẩy món cuối lên, để công thức "Tổng phòng" tự bao gồm dòng mới
+    const W = colIdx_(TABLE_LAST_COL);
+    sh.getRange(r, 1, 1, W).insertCells(SpreadsheetApp.Dimension.ROWS); // chỉ đẩy bảng A:AC xuống
+    sh.getRange(r + 1, 1, 1, W).copyTo(sh.getRange(r, 1, 1, W));
+    const nr = r + 1;
+    const f = sh.getRange(nr, 1, 1, W).getFormulas()[0];
+    for (let c = cC; c <= W; c++) if (!f[c - 1]) sh.getRange(nr, c).clearContent();
+    sh.getRange(nr, cD).clearNote();
+    const stt = sh.getRange(r, cA).getValue();
+    if (typeof stt === 'number' && !f[cA - 1]) sh.getRange(nr, cA).setValue(stt + 1);
+    return nr;
   }
   if (firstEmpty >= 0 && (totalRow < 0 || firstEmpty < totalRow)) return hr + 1 + firstEmpty;
-  if (totalRow >= 0) { sh.insertRowBefore(hr + 1 + totalRow); return hr + 1 + totalRow; }
+  if (totalRow >= 0) { sh.getRange(hr + 1 + totalRow, 1, 1, colIdx_(TABLE_LAST_COL)).insertCells(SpreadsheetApp.Dimension.ROWS); return hr + 1 + totalRow; }
   return last + 1;
 }
 
@@ -321,7 +346,7 @@ function locate_(sh, hr, p) {
 function add_(p) {
   const o = openFor_(p);
   const data = cleanData_(p.data || {});
-  const row = findWriteRow_(o.sh, o.hr, data.phong);
+  const row = findWriteRow_(o.sh, o.hr, data);
   const skipped = writeRow_(o.sh, row, data, false);
   const id = Utilities.getUuid().slice(0, 8);
   o.sh.getRange(row, colIdx_(COLS.ten)).setNote([NOTE_TAG, id, nowStr_(), p.user || ''].join('|'));

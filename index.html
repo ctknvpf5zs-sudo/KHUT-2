@@ -349,9 +349,22 @@ function api(action, payload){
   if (m === 'gas') return new Promise(function(res, rej){
     google.script.run.withSuccessHandler(res).withFailureHandler(function(e){ rej(new Error(e && e.message || e)); }).apiRouter(action, payload);
   });
-  if (m === 'url') return fetch(apiUrl(), {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:action, payload:payload})})
-    .then(function(r){ return r.json(); }).then(function(j){ if(!j.ok) throw new Error(j.error); return j.data; });
+  if (m === 'url') return jsonp(apiUrl(), { action: action, payload: JSON.stringify(payload) });
   return demoApi(action, payload);
+}
+
+/* Gọi Web App bằng thẻ <script> (JSONP) – Safari/iPhone không chặn như fetch */
+function jsonp(url, params){
+  return new Promise(function(res, rej){
+    var cb = '_k2cb' + Date.now() + Math.floor(Math.random()*1e4), s = document.createElement('script');
+    var tm = setTimeout(function(){ done(); rej(new Error('Máy chủ không phản hồi sau 60 giây. Vui lòng bấm Tải lại.')); }, 60000);
+    function done(){ clearTimeout(tm); try{ delete window[cb]; }catch(e){ window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+    window[cb] = function(j){ done(); if (!j || !j.ok) rej(new Error(j && j.error || 'Lỗi không xác định')); else res(j.data); };
+    s.onerror = function(){ done(); rej(new Error('Không kết nối được máy chủ. Quản trị cần kiểm tra Web App: quyền truy cập "Bất kỳ ai" và đã triển khai phiên bản mới.')); };
+    var q = new URLSearchParams(params); q.set('callback', cb);
+    s.src = url + (url.indexOf('?') < 0 ? '?' : '&') + q.toString();
+    document.body.appendChild(s);
+  });
 }
 
 /* ================= DEMO (khi chưa kết nối) ================= */
@@ -415,7 +428,7 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(
 function toast(msg, type){ var t = $('toast'); t.textContent = msg; t.className = 'show ' + (type || ''); clearTimeout(t._h); t._h = setTimeout(function(){ t.className = ''; }, type === 'err' ? 5200 : 3200); }
 
 /* ---------- Form ---------- */
-var SEG = { loaiTien: ['VND','USD'], uuTien: ['1','2','3'], phanKhuc: ['KHCN','KHDN'] };
+var SEG = { loaiTien: ['VND','USD'], uuTien: ['Ưu tiên 1','Ưu tiên 2','Ưu tiên 3'], phanKhuc: ['KHCN','KHDN'] };
 function buildSeg(key, opts, labels){
   var box = $('f_' + key); box.innerHTML = '';
   opts.forEach(function(o, i){ var b = document.createElement('button'); b.type = 'button'; b.textContent = labels ? labels[i] : o; b.dataset.v = o;
@@ -451,7 +464,7 @@ function readForm(){
   return {
     phong: $('f_phong').value, ten: $('f_ten').value.trim(), cif: $('f_cif').value.trim(), phanKhuc: segVal('phanKhuc'),
     loaiTien: segVal('loaiTien'), laiSuat: parseDec($('f_laiSuat').value), kyHan: n ? n + ' ' + $('f_kyHanU').value : '',
-    uuTien: segVal('uuTien') ? (isNaN(segVal('uuTien')) ? segVal('uuTien') : Number(segVal('uuTien'))) : '',
+    uuTien: segVal('uuTien'),
     duNo1: parseMoney($('f_duNo1').value), duNo2: parseMoney($('f_duNo2').value), soTienGN: parseMoney($('f_soTienGN').value),
     mucDich: $('f_mucDich').value.trim(), thuNo: parseMoney($('f_thuNo').value), mucDichCT: $('f_mucDichCT').value.trim(),
     nim: parseDec($('f_nim').value), roa: parseDec($('f_roa').value), lscv: parseDec($('f_lscv').value)
@@ -689,7 +702,7 @@ function setMode(){ $('modeTag').textContent = mode() === 'demo' ? 'DEMO' : '●
 
 /* ---------- Khởi động ---------- */
 buildSeg('loaiTien', SEG.loaiTien); setSeg('loaiTien', 'VND');
-buildSeg('uuTien', SEG.uuTien, ['Ưu tiên 1','Ưu tiên 2','Ưu tiên 3']);
+buildSeg('uuTien', SEG.uuTien);
 buildSeg('phanKhuc', SEG.phanKhuc);
 buildPhong(PHONG); setMode();
 $('ymd').min = fmtYMD(new Date(vnNow().getTime() - 30*864e5));
