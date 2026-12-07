@@ -357,7 +357,7 @@ function api(action, payload){
 function jsonp(url, params){
   return new Promise(function(res, rej){
     var cb = '_k2cb' + Date.now() + Math.floor(Math.random()*1e4), s = document.createElement('script');
-    var tm = setTimeout(function(){ done(); rej(new Error('Máy chủ không phản hồi sau 60 giây. Vui lòng bấm Tải lại.')); }, 60000);
+    var tm = setTimeout(function(){ done(); rej(new Error('Máy chủ không phản hồi. Có thể Apps Script đang chạy Code.gs bản cũ: quản trị cần dán Code.gs mới (phiên bản 2.0) rồi triển khai Phiên bản mới.')); }, 45000);
     function done(){ clearTimeout(tm); try{ delete window[cb]; }catch(e){ window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
     window[cb] = function(j){ done(); if (!j || !j.ok) rej(new Error(j && j.error || 'Lỗi không xác định')); else res(j.data); };
     s.onerror = function(){ done(); rej(new Error('Không kết nối được máy chủ. Quản trị cần kiểm tra Web App: quyền truy cập "Bất kỳ ai" và đã triển khai phiên bản mới.')); };
