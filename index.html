@@ -322,6 +322,8 @@ a.lnk{color:var(--bidv);font-weight:700}
   </div>
   <p class="hint" id="modeInfo"></p>
   <button class="btn-main" id="btnSaveSet" style="width:100%;margin-top:8px">LƯU CÀI ĐẶT</button>
+  <button class="btn-sub" id="btnPing" style="width:100%;margin-top:10px;padding:14px">🔍 Kiểm tra kết nối Google Sheet</button>
+  <div id="pingOut" class="hint" style="font-size:14px;margin-top:10px"></div>
 </div></div>
 
 <script>
@@ -673,6 +675,18 @@ function fillSet(){
 $('btnSaveSet').onclick = function(){
   lsSet('khut2_user', $('s_user').value.trim()); lsSet('khut2_pin', $('s_pin').value.trim()); if (!hasGAS) lsSet('khut2_api', $('s_api').value.trim());
   $('mSet').classList.remove('open'); setMode(); toast('Đã lưu cài đặt.', 'ok'); if (S.ymd) load();
+};
+$('btnPing').onclick = function(){
+  var o = $('pingOut'); o.innerHTML = '<span class="spin"></span> Đang kiểm tra… (tối đa 45 giây)';
+  var t0 = Date.now();
+  api('ping', {}).then(function(d){
+    o.innerHTML = '<b style="color:var(--green)">✅ Kết nối OK</b> sau ' + ((Date.now()-t0)/1000).toFixed(1) + ' giây · Code.gs phiên bản: <b>' + esc(d.version || 'CŨ (chưa có số phiên bản)') + '</b>';
+    if (!S.ymd) return;
+    o.innerHTML += '<br><span class="spin"></span> Đang đọc sheet ngày ' + ymdToName(S.ymd) + '…';
+    return api('load', { ymd: S.ymd }).then(function(r){
+      o.innerHTML = o.innerHTML.replace(/<br>.*$/, '') + '<br>Sheet: <b>' + esc(r.sheet ? r.sheet.name + (r.sheet.locked ? ' (ĐÃ KHOÁ)' : ' (ĐANG MỞ)') : 'KHÔNG TÌM THẤY "' + r.expectedName + '"') + '</b> · đọc được <b>' + (r.rows || []).length + '</b> món · dòng tiêu đề: ' + (r.sheet ? r.sheet.headerRow : '-');
+    });
+  }).catch(function(e){ o.innerHTML = '<b style="color:var(--red)">✖ ' + esc(e.message) + '</b>'; });
 };
 function setMode(){ $('modeTag').textContent = mode() === 'demo' ? 'DEMO' : '● Online'; }
 
